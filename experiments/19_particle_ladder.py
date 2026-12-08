@@ -150,23 +150,40 @@ def run(truth, n, seed, oracle):
 
 
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--sizes", default=",".join(str(x) for x in LADDER),
+                    help="comma-separated candidate counts")
+    ap.add_argument("--arms", default="inert,confusable")
+    ap.add_argument("--runs", type=int, default=N_RUNS)
+    ap.add_argument("--out", default="19_particle_ladder.csv")
+    args = ap.parse_args()
+    sizes = [int(x) for x in args.sizes.split(",") if x]
+    arms = [x for x in args.arms.split(",") if x]
+    n_runs = args.runs
+
     RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / "19_particle_ladder.csv"
+    out = RESULTS / args.out
     fields = ["n_candidates", "arm", "run", "correct", "n_experiments",
               "final_mass", "elapsed_s"]
+    # append so the ladder can be climbed in chunks that each fit a single
+    # foreground call; the header is written only when the file is new.
+    new = not out.exists()
     t_all = time.time()
-    with out.open("w", newline="") as fh:
+    with out.open("a", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
-        w.writeheader()
-        for n in LADDER:
+        if new:
+            w.writeheader()
+        for n in sizes:
             rebind_candidate_count(n)
             rng_truth = np.random.default_rng(12345)
             truths = [
                 tuple(sorted(rng_truth.choice(n, size=oracle_mod.RECIPE_SIZE,
                                               replace=False).tolist()))
-                for _ in range(N_RUNS)
+                for _ in range(n_runs)
             ]
-            for arm in ("inert", "confusable"):
+            for arm in arms:
                 for run_i, truth in enumerate(truths):
                     seed = 1000 * run_i + 7
                     oracle = (
