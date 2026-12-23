@@ -248,3 +248,49 @@ class GeneralOracle(ColonyOracle):
             efficiency = 0.0
         penalty = np.exp(-self.DECAY * max(0, len(pool) - k))
         return self.BASE * efficiency * penalty
+
+
+# --------------------------------------------------------------- soft support
+#
+# The window is a prior, and a hard one. ``HypothesisSpace(24, sizes=(3,4,5,6))``
+# assigns probability zero to every other cardinality, and no evidence revises a
+# zero. Searched in that window, a recipe of seven factors is not merely missed:
+# the size posterior climbs to the window's edge, sits there at 1.0, and the run
+# stops on a six-factor answer at 0.969 confidence. That is the silent confident
+# failure this module exists to remove, reappearing inside the remedy, one level
+# up -- the window itself having been chosen by someone who knew the answer.
+#
+# Two things below address it. Neither changes any existing function.
+
+
+def geometric_size_prior(space: "HypothesisSpace", rate: float = 0.6) -> np.ndarray:
+    """
+    A prior over recipe size that decays rather than cuts off.
+
+    Mass on size ``k`` is proportional to ``rate ** (k - min(sizes))``, uniform
+    within each size. Every supported size keeps positive mass, so evidence can
+    move the posterior to any of them; a large recipe is merely improbable, not
+    impossible.
+
+    This does not make the support infinite -- enumerating every subset costs
+    ``2 ** n`` -- so it is the honest half of the fix. :func:`edge_mass` is the
+    other half: it says when the support was cut too close.
+    """
+    lo = min(space.sizes)
+    weights = {k: float(rate) ** (k - lo) for k in space.sizes}
+    return space.size_prior(weights)
+
+
+def edge_mass(space: "HypothesisSpace", posterior: np.ndarray) -> tuple[float, float]:
+    """
+    Posterior mass on the smallest and largest supported sizes.
+
+    The guard: a run that stops with most of its size mass on an edge has been
+    pushed against the wall of its own support, and its answer should be read as
+    "the range is too narrow", not as a recipe. In the seven-factor run above,
+    mass on the largest supported size reached 1.0 at experiment 27, five
+    experiments before the run stopped and reported a recipe.
+    """
+    marg = space.marginal_size(posterior)
+    return (float(marg.get(min(space.sizes), 0.0)),
+            float(marg.get(max(space.sizes), 0.0)))
