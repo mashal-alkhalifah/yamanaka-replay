@@ -163,12 +163,27 @@ Two things answer this, and both now exist where they did not at submission:
    multiplied by $C(|S|,2)$ at prediction time. This is a methodological result
    in its own right.
 
-What neither answers is the question underneath: how much of the discovery was
-the framing rather than the search. Giving the designer the 24 literature
-candidates hands it the expensive half of the problem. Measuring that share —
-running the designer over candidate spaces of 24, 50, 100, 250, 500 and 1000
-and recording where it degrades — is the direct reply to Reviewer 3, and it
-needs no laboratory.
+3. **The framing share, now measured.** The question underneath both
+   objections was how much of the discovery was the framing rather than the
+   search: giving the designer the 24 literature candidates hands it the
+   expensive half of the problem. That share is now priced at **6.0x**, 95% CI
+   `[4.9x, 7.7x]` — a projected 74 experiments `[60, 95]` over all 1,600 human
+   transcription factors against 12 inside the framed 24, and against 3,213 for
+   the historical protocol at that size. The ladder stops at 128 candidates
+   rather than the 1,000 first planned, because an exact posterior over
+   `C(n,4)` needs 1.37 GB of membership matrix at 128 and 4.2 GB at 160, and a
+   sampled posterior would change the method under test.
+
+   Removing the literature filter therefore costs a factor of six, not the
+   blow-up the hypothesis count suggests. See `paper/NEW_EVIDENCE.md` section 2
+   and `results/17_framing_ladder.md`.
+
+A fourth objection, which no reviewer raised but a new one will, is whether the
+answer reaches the searcher at all in a study that replays a known discovery.
+That is now machine-enforced rather than merely true: see
+`paper/NEW_EVIDENCE.md` section 3, which also lists the leakage channels no
+test can close and names the external check already in the paper that answers
+them.
 
 ---
 
