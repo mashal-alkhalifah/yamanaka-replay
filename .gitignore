@@ -18,3 +18,5 @@ paper/*.out
 arxiv/*.aux
 arxiv/*.log
 arxiv/*.out
+video/out/
+video/*.png
