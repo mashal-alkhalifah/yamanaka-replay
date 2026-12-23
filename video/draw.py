@@ -13,7 +13,7 @@ RED_DIM  = (0.988, 0.886, 0.886)
 WHITE    = (1, 1, 1)
 MATH     = "DejaVu Sans"   # Inter has no U+2229
 
-TR = json.load(open("str(pathlib.Path(__file__).resolve().parent / "trace.json")"))
+TR = json.load(open(pathlib.Path(__file__).resolve().parent / "trace.json"))
 TRUTH, TRACE = set(TR["truth"]), TR["trace"]
 
 def bg(ctx):
