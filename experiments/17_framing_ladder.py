@@ -55,11 +55,14 @@ HEAVY = (80, 100, 128)
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tier", choices=("cheap", "heavy", "all"), default="cheap")
+    ap.add_argument("--sizes", default=None,
+                    help="comma-separated sizes, overriding --tier")
     ap.add_argument("--runs", type=int, default=20)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    sizes = {"cheap": CHEAP, "heavy": HEAVY, "all": CHEAP + HEAVY}[args.tier]
+    sizes = (tuple(int(x) for x in args.sizes.split(",")) if args.sizes
+             else {"cheap": CHEAP, "heavy": HEAVY, "all": CHEAP + HEAVY}[args.tier])
 
     cells = [
         {
@@ -79,7 +82,8 @@ def main() -> None:
           f"sizes={sizes}, runs={args.runs}, rho={MEASURED_RHO}")
     t0 = time.time()
     rows = run_cells(cells, label="framing")
-    out = args.out or f"17_framing_ladder_{args.tier}.csv"
+    out = args.out or (f"17_framing_ladder_n{'_'.join(map(str, sizes))}.csv"
+                       if args.sizes else f"17_framing_ladder_{args.tier}.csv")
     write_rows(rows, out)
     print(f"  elapsed {time.time() - t0:.0f}s -> results/{out}\n")
 
