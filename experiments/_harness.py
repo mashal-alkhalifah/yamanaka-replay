@@ -143,6 +143,8 @@ def run_one(cell: dict) -> dict:
     ``base``, ``decay``, ``extra_required``  further oracle overrides
     ``prior_strength``, ``prior_informed``, ``prior_dropped``  prior quality
     ``n_random_pools``   proposals scored per round
+    ``proposals``        proposal generator: ``original`` (default) or
+                         ``structured`` (Correction 3a)
     ===================  ======================================================
     """
     strategy = cell["strategy"]
@@ -209,6 +211,7 @@ def run_one(cell: dict) -> dict:
             prior=prior,
             n_random_pools=int(cell.get("n_random_pools", 260)),
             adaptive=(strategy != "random"),
+            proposals=str(cell.get("proposals", "original")),
         )
 
     elapsed = time.perf_counter() - t0
