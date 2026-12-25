@@ -278,7 +278,128 @@ methods as an argument, not in the discussion as a concession.
 
 ---
 
-## 4. Mapping to the reviews
+## 4. The latent-size window
+
+**Answers an objection this project raised against itself.** Section 3.4 records
+that `k = 4` comes from the answer, and that the latent-cardinality arm removes
+it at a measured cost. It does not record that the arm's *range* comes from the
+answer too. Recipe size is made latent over sizes 3 to 6, and that range is a
+hard prior: every other cardinality carries probability zero, and no evidence
+revises a zero. Four lies in the middle of it because the author knew it would.
+
+### Design
+
+Hidden recipes of three to eight factors are drawn afresh per replicate from 24
+candidates and searched under three settings: `narrow`, sizes 3--6 with mass
+spread evenly, which is the published setting; `wide`, sizes 1--8 spread evenly;
+and `wide_geom`, sizes 1--8 under a geometric size prior, which decays with size
+rather than cutting off, so no supported cardinality is excluded in advance.
+
+Proposals per round are held at 60 across all three arms so the comparison is
+not confounded by search effort, and the budget is 80 experiments. Recorded per
+run: recovery, cost, the confidence reported at the stop, and the posterior mass
+left on the smallest and largest supported sizes. The last of these is the guard
+the paper relies on -- a run whose size mass has piled onto an edge has been
+pushed against the wall of its own support.
+
+Three quantities are wanted: what the published window costs in correctness when
+the truth lies outside it, what widening costs in experiments when the truth lies
+inside it, and whether the guard separates the two unprompted.
+
+### Result
+
+20 replicates per arm and true size; 360 runs in total.
+
+| true k | narrow | wide | wide_geom |
+|-------:|:-------|:-----|:----------|
+| 3--6 | 100% `[0.84, 1.00]` | 100% `[0.84, 1.00]` | 100% `[0.84, 1.00]` |
+| 7 | 0% `[0.00, 0.16]` * | 100% `[0.84, 1.00]` | 95% `[0.76, 0.99]` |
+| 8 | 0% `[0.00, 0.16]` * | 40% `[0.22, 0.61]` | 45% `[0.26, 0.66]` |
+
+`*` the true size lies outside that arm's support.
+
+| arm | failures | mean conf | max conf | median cost, k = 3--6 | 95% CI |
+|---|---:|---:|---:|---:|:---:|
+| narrow | 40 | 0.670 | 1.000 | 14.5 | `[12, 16]` |
+| wide | 12 | 0.052 | 0.464 | 15.0 | `[12, 17]` |
+| wide_geom | 12 | 0.007 | 0.038 | 14.0 | `[12, 16]` |
+
+Every arm recovers every recipe of size 3 to 6, so the cost column compares
+like with like at equal accuracy.
+
+| arm | guard tripped | of which wrong | not tripped & wrong |
+|---|---:|---:|---:|
+| narrow | 60 | 40 | 0 |
+| wide | 10 | 2 | 10 |
+| wide_geom | 9 | 0 | 12 |
+
+### Reading
+
+The window is load-bearing, and widening it is close to free.
+
+Inside the window, widening the support from four cardinalities to eight costs a
+median of half an experiment under a flat prior and nothing at all under the
+geometric one, on intervals that overlap almost completely. Outside it, the
+narrow arm does not degrade -- it fails outright and quietly. All 40
+seven- and eight-factor recipes were missed, and every one of the 40 returned a
+six-factor answer, the largest size its prior allows. On seven-factor truths the
+mean reported confidence was 0.934, with 19 of 20 runs above 0.90, and only one
+run was stopped by the budget rather than by its own stopping rule: the arm
+certifies a wrong recipe, of the wrong size, at the confidence the stopping rule
+exists to supply. The wide arms meet the same truths at 100% and 95% recovery
+and, where they do fail, report confidences of 0.052 and 0.007.
+
+This sharpens rather than contradicts Figure 4. Making size latent does remove
+the silent confident failure of fixing it -- but only for truths the window
+admits. The failure mode it was introduced to eliminate reappears, intact and at
+the same confidence, one factor outside the range. Since widening is free at
+equal accuracy, there is no measured reason to keep the narrow range, and the
+paper should not claim the benefit of latency while retaining a prior that
+reinstates the cost.
+
+The guard works where it is needed and is redundant where it is not. In the
+narrow arm it flags all 40 failures and misses none, though it also trips on the
+20 correct six-factor runs whose mass legitimately sits at the top edge -- 60
+trips for 40 failures is a reason to widen the support and re-run, not a
+diagnosis. In the wide arms it misses 10 of 12 and 12 of 12 failures, which
+costs little, because those failures already announce themselves through
+near-zero confidence.
+
+### Limits, stated
+
+* Eight factors defeats every arm tested: 40% and 45% recovery with the support
+  widened, the failures being budget exhaustions rather than wrong answers.
+  Whether the binding constraint is the 80-experiment budget, the 60 proposals
+  per round or the 24-candidate pool is not separated here.
+* The wide support is still a support. Sizes 1--8 excludes 9 and above exactly as
+  hard as 3--6 excludes 7, and the geometric prior decays but is still truncated
+  at 8. The result shows that a wrong window is expensive and a wider one cheap;
+  it does not establish where a window stops being needed at all.
+* The guard threshold of 0.90 was fixed before the runs and is reported as
+  fixed. No sweep over it was performed, so the narrow arm's false-alarm rate is
+  a property of that choice as much as of the arm.
+* Recovery is exact set equality. A run returning three of four correct factors
+  counts as a failure, which is right for a recipe and understates what such a
+  run tells an experimenter.
+* The oracle is a calibrated model of a selection assay, not an assay, and true
+  sizes are drawn uniformly over 3 to 8 rather than from any distribution of
+  real recipe sizes.
+* An earlier pair of single exploratory runs had the wide arm one experiment
+  *cheaper* than the narrow arm on a four-factor truth, 9 against 10. At 20
+  replicates the direction reverses, to half an experiment dearer. Both figures
+  sit inside the bootstrap intervals; the exploratory one should not be quoted
+  as a saving.
+
+```
+python experiments/18_size_window.py --runs 20
+python analysis/window.py
+```
+
+Full results and method notes: `results/18_size_window.md`.
+
+---
+
+## 5. Mapping to the reviews
 
 | objection | status |
 |---|---|
@@ -286,4 +407,5 @@ methods as an argument, not in the discussion as a concession.
 | R3.1 — and what it would cost in extra experimentation | 12 experiments to 74 `[60, 95]`, section 2 |
 | R1 — demonstrated on data simulated from the model itself | external check already in the paper, section 3.5; residual channels listed in 3.4 |
 | R1 — group testing for biological sets is not novel | contribution restated as the collapse, section 1.4; text fix A4 in `REVISION.md` |
+| the latent-cardinality arm's own size window comes from the answer | measured, section 4: narrow window 0% recovery at k = 7--8, mean confidence 0.934 on sevens; widening to 1--8 costs 0.5 experiments at equal accuracy |
 | fourteen definition and labelling defects | `REVISION.md`, section A |
