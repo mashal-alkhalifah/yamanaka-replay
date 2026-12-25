@@ -33,35 +33,40 @@ defensible one. The proposal generator is `structured` (Correction 3a).
 
 ## Result
 
-24 replicates per size. The historical column is `2n + 13` by construction.
+24 replicates per size on the cheap tier, 20 on the heavy tier. The historical
+column is `2n + 13` by construction.
 
-|   n | median experiments | 95% CI | recovery | censored | historical |
-|----:|-------------------:|:------:|---------:|---------:|-----------:|
-|  24 |               12.0 | 11--12 |      96% |        0 |         61 |
-|  32 |               14.0 | 13--14 |     100% |        0 |         77 |
-|  40 |               16.0 | 15--16 |      96% |        0 |         93 |
-|  48 |               16.0 | 16--17 |     100% |        0 |        109 |
-|  60 |               18.0 | 17--18 |     100% |        0 |        133 |
+|   n | runs | median experiments | 95% CI | recovery | censored | historical |
+|----:|-----:|-------------------:|:------:|---------:|---------:|-----------:|
+|  24 |   24 |               12.0 | 11--12 |      96% |        0 |         61 |
+|  32 |   24 |               14.0 | 13--14 |     100% |        0 |         77 |
+|  40 |   24 |               16.0 | 15--16 |      96% |        0 |         93 |
+|  48 |   24 |               16.0 | 16--17 |     100% |        0 |        109 |
+|  60 |   24 |               18.0 | 17--18 |     100% |        0 |        133 |
+|  80 |   20 |               19.5 | 19--20 |     100% |        0 |        173 |
+| 100 |   20 |               20.5 | 20--22 |     100% |        0 |        213 |
 
-Growth exponent `b = 0.428`, 95% CI `[0.377, 0.487]`; fitted law
-`experiments ~ 3.15 * n^0.428`.
+Growth exponent `b = 0.367`, 95% CI `[0.340, 0.407]`; fitted law
+`experiments ~ 3.90 * n^0.367`.
 
-This independently reproduces the `n^0.43` of Correction 3a at a different gap
-response, which places the exponent in the designer rather than in the
-calibration.
+Extending the ladder from 60 to 100 candidates lowered the exponent and halved
+the width of its interval. The `n^0.43` of Correction 3a sits just above the
+refitted interval, so the agreement across calibrations is close rather than
+exact; the sub-linear growth it was cited for is unaffected, and remains a
+property of the designer rather than of the fitted constants.
 
 ## Extrapolation
 
 | quantity | value |
 |---|---|
-| predicted cost at n = 1,600 | 74 experiments, `[60, 95]` |
+| predicted cost at n = 1,600 | 59 experiments, `[52, 69]` |
 | measured cost at n = 24 | 12 experiments |
-| framing multiplier | 6.0x, `[4.9x, 7.7x]` |
+| framing multiplier | 4.7x, `[4.2x, 5.5x]` |
 | historical protocol at n = 1,600 | 3,213 experiments |
 
 ## Reading
 
-Removing the literature filter entirely costs about a factor of six in
+Removing the literature filter entirely costs about a factor of five in
 experiments, not the blow-up the hypothesis count suggests. Search degrades as
 roughly the square root of the candidate count while enumeration grows as its
 fourth power, and that gap is the whole result: an unframed search over all
@@ -70,9 +75,11 @@ protocol spent inside the framed 24.
 
 ## What this does not settle
 
-* The fit spans 24--60 and is carried 27-fold beyond its largest measured
-  point. It is a projection, not a measurement. The heavy tier (80, 100, 128)
-  exists to shorten that reach.
+* The fit spans 24--100 and is carried 16-fold beyond its largest measured
+  point. It is a projection, not a measurement. The heavy tier shortened that
+  reach from 27-fold but did not close it; `n = 128` was not run, because the
+  marginal over `C(128,4)` hypotheses requires a single 10.2 GiB array that the
+  run host could not allocate.
 * Recipe size and gap response are both known to the designer here. Neither is
   known in an unexplored system, and both have measured costs elsewhere in this
   repository.
@@ -87,5 +94,13 @@ protocol spent inside the framed 24.
 
 ```
 python experiments/17_framing_ladder.py --tier cheap --runs 24
-python analysis/framing.py 17_framing_ladder_cheap.csv
+python experiments/17_framing_ladder.py --sizes 80  --runs 20
+python experiments/17_framing_ladder.py --sizes 100 --runs 20
+cat results/17_framing_ladder_cheap.csv > results/17_framing_ladder_all.csv
+tail -q -n +2 results/17_framing_ladder_n80.csv \
+             results/17_framing_ladder_n100.csv >> results/17_framing_ladder_all.csv
+python analysis/framing.py 17_framing_ladder_all.csv
 ```
+
+The heavy sizes need about 4.5 GB each and were run on a single worker; two
+workers at `n = 100` exhaust an 8 GB host.
